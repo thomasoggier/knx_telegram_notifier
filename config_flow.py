@@ -14,6 +14,36 @@ CONF_CHAT_ID = "chat_id"
 CONF_PAYLOAD_TRIGGER = "payload_trigger"
 CONF_MESSAGE = "message"
 
+CONF_LUX_THRESHOLD_ADDRESS = "lux_threshold_address"
+CONF_LUX_NORMAL_VALUE = "lux_normal_value"
+CONF_LUX_BYPASS_VALUE = "lux_bypass_value"
+
+
+def _safe_float(value, default: float) -> float:
+  if value is None or value == "":
+    return default
+  try:
+    return float(value)
+  except (ValueError, TypeError):
+    return default
+
+
+def _lux_fields(current: dict) -> dict:
+  return {
+      vol.Optional(
+          CONF_LUX_THRESHOLD_ADDRESS,
+          default=str(current.get(CONF_LUX_THRESHOLD_ADDRESS, "") or ""),
+      ): str,
+      vol.Optional(
+          CONF_LUX_NORMAL_VALUE,
+          default=_safe_float(current.get(CONF_LUX_NORMAL_VALUE), 10.0),
+      ): vol.Coerce(float),
+      vol.Optional(
+          CONF_LUX_BYPASS_VALUE,
+          default=_safe_float(current.get(CONF_LUX_BYPASS_VALUE), 65535.0),
+      ): vol.Coerce(float),
+  }
+
 
 class KnxTelegramConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
   """Flux de configuration initial."""
@@ -35,6 +65,7 @@ class KnxTelegramConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         vol.Optional(
             CONF_MESSAGE, default="🚨 Alarme KNX reçue sur {address}"
         ): str,
+        **_lux_fields({}),
     })
     return self.async_show_form(step_id="user", data_schema=schema)
 
@@ -45,13 +76,13 @@ class KnxTelegramConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class KnxTelegramOptionsFlowHandler(config_entries.OptionsFlow):
-  """Options flow corrigé pour éviter l'erreur 500."""
+  """Options flow conservant les entrées et entités existantes."""
 
   async def async_step_init(self, user_input=None):
     if user_input is not None:
-      return self.async_create_entry(title="", data=user_input)
+      merged = {**self.config_entry.options, **user_input}
+      return self.async_create_entry(title="", data=merged)
 
-    # Récupération sécurisée depuis self.config_entry
     current_config = {**self.config_entry.data, **self.config_entry.options}
 
     schema = vol.Schema({
@@ -78,6 +109,7 @@ class KnxTelegramOptionsFlowHandler(config_entries.OptionsFlow):
                 )
             ),
         ): str,
+        **_lux_fields(current_config),
     })
 
     return self.async_show_form(step_id="init", data_schema=schema)

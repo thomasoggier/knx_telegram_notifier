@@ -40,9 +40,9 @@ class KnxNotifierActiveSwitch(RestoreEntity, SwitchEntity):
         return self._handler.active
 
     async def async_turn_on(self, **kwargs):
-        self._handler.active = True
-        self.async_write_ha_state()
+      await self._handler.set_active(True)
+      self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs):
-        self._handler.active = False
-        self.async_write_ha_state()
+      await self._handler.set_active(False)
+      self.async_write_ha_state()

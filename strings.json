@@ -9,7 +9,10 @@
           "bot_token": "Bot Token Telegram (Optionnel si configuré globalement)",
           "chat_id": "Chat ID Telegram",
           "payload_trigger": "Payload déclencheur (ex: 1)",
-          "message": "Template du message Telegram"
+          "message": "Template du message Telegram",
+          "lux_threshold_address": "GA KNX du seuil de luminosité (optionnel)",
+          "lux_normal_value": "Seuil de luminosité normal (lux, alarme inactive)",
+          "lux_bypass_value": "Seuil de luminosité désactivé (lux, alarme active)"
         }
       }
     }
@@ -23,7 +26,10 @@
           "bot_token": "Bot Token Telegram (Optionnel)",
           "chat_id": "Chat ID Telegram",
           "payload_trigger": "Payload déclencheur",
-          "message": "Template du message Telegram"
+          "message": "Template du message Telegram",
+          "lux_threshold_address": "GA KNX du seuil de luminosité (optionnel)",
+          "lux_normal_value": "Seuil de luminosité normal (lux, alarme inactive)",
+          "lux_bypass_value": "Seuil de luminosité désactivé (lux, alarme active)"
         }
       }
     }

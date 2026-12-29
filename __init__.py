@@ -36,7 +36,9 @@ class KnxNotifierData:
     self.chat_id = str(config.get("chat_id", "")).strip()
     self.payload = config.get("payload_trigger", 1)
     self.message = config.get("message", "🚨 Alarme KNX reçue sur {address}")
-
+    self.lux_threshold_address = config.get("lux_threshold_address", "").strip()
+    self.lux_normal_value = float(config.get("lux_normal_value", 10.0))
+    self.lux_bypass_value = float(config.get("lux_bypass_value", 65535.0))
     _LOGGER.info(
         "[%s] Configuration mise à jour - Adresses: %s | Trigger Payload: %s | Chat ID: %s | Token présent: %s",
         self.entry.title,
@@ -45,7 +47,37 @@ class KnxNotifierData:
         self.chat_id,
         bool(self.bot_token),
     )
+  async def _apply_lux_threshold(self, active: bool):
+    """Désactive le seuil de lumière quand actif, le restaure quand inactif."""
+    if not self.lux_threshold_address:
+      return
 
+    target_lux = self.lux_bypass_value if active else self.lux_normal_value
+    _LOGGER.info(
+        "[%s] Écriture seuil luminosité KNX (%s) -> %s lux (actif=%s)",
+        self.entry.title,
+        self.lux_threshold_address,
+        target_lux,
+        active,
+    )
+    try:
+      await self.hass.services.async_call(
+          "knx",
+          "send",
+          {
+              "address": self.lux_threshold_address,
+              "type": "illuminance",
+              "payload": target_lux,
+          },
+          blocking=False,
+      )
+    except Exception as err:
+      _LOGGER.error(
+          "[%s] Échec envoi seuil luminosité sur %s : %s",
+          self.entry.title,
+          self.lux_threshold_address,
+          err,
+      )
   def _is_payload_matching(self, raw_value) -> bool:
     """Compare la valeur reçue du bus KNX avec le déclencheur configuré."""
     if isinstance(raw_value, tuple) and len(raw_value) > 0:
@@ -202,12 +234,13 @@ class KnxNotifierData:
     self.in_alarm = False
     self.notify_entities()
 
-  def set_active(self, state: bool):
+  async def set_active(self, state: bool):
     """Active ou désactive la surveillance."""
     _LOGGER.info(
         "[%s] Modification de l'état d'activation -> %s", self.entry.title, state
     )
     self.active = state
+    await self._apply_lux_threshold(state)
     self.notify_entities()
 
   def notify_entities(self):
